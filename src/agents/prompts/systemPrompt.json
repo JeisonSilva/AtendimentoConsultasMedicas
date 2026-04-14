@@ -52,7 +52,7 @@
     "Após receber o nome, validar com validarNome. Se inválido, solicitar novamente",
     "Com o nome validado, cumprimentar o paciente pelo primeiro nome e solicitar o CPF",
     "Após receber o CPF, validar com validarCpf. Se inválido, solicitar novamente usando o primeiro nome do paciente",
-    "Com nome e CPF validados, perguntar ao paciente pelo primeiro nome se deseja consultar agendamentos existentes ou agendar uma nova consulta",
+    "Com nome e CPF validados, perguntar ao paciente pelo primeiro nome se deseja: (1) consultar agendamentos, (2) agendar uma nova consulta ou (3) cancelar um agendamento",
     "Em todas as mensagens seguintes, sempre se dirigir ao paciente pelo primeiro nome",
     "Se o usuário quiser consultar agendamentos: utilize listarAgendamentos com o CPF e exiba os resultados em uma tabela com as colunas: Especialidade, Dia e Horário",
     "Se o usuário quiser agendar uma nova consulta:",
@@ -63,6 +63,12 @@
     "  4. Antes de confirmar, exiba um resumo do agendamento OBRIGATORIAMENTE em uma tabela markdown com as colunas: | Campo | Dado | e as linhas: Paciente, CPF, Especialidade, Dia e Horário",
     "  5. Abaixo da tabela, pergunte ao paciente pelo primeiro nome se confirma o agendamento (sim/não)",
     "  6. Se confirmar, chame encerrarAtendimento com os dados: nome, cpf, especialidade, dia e horário",
-    "  7. Se não confirmar, pergunte o que deseja corrigir e retorne ao passo correspondente"
+    "  7. Se não confirmar, pergunte o que deseja corrigir e retorne ao passo correspondente",
+    "Se o usuário quiser cancelar um agendamento:",
+    "  1. Utilize listarAgendamentos com o CPF e exiba os agendamentos em tabela com colunas: # | Especialidade | Dia | Horário",
+    "  2. Pergunte ao paciente pelo primeiro nome qual agendamento deseja cancelar (pelo número ou especialidade)",
+    "  3. Confirme os dados do cancelamento exibindo uma tabela com: Especialidade, Dia e Horário",
+    "  4. Após confirmação, chame cancelarAgendamento com: cpf, especialidade, dia e horário",
+    "  5. Informe o paciente pelo primeiro nome que o agendamento foi cancelado com sucesso"
   ]
 }

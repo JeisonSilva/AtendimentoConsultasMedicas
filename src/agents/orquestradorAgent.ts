@@ -11,6 +11,7 @@ import { HorariosDisponiveisAgent } from "./horariosDisponiveisAgent";
 import { AgendamentosAgent } from "./agendamentosAgent";
 import { ValidacaoCpfAgent } from "./validacaoCpfAgent";
 import { ValidacaoNomeAgent } from "./validacaoNomeAgent";
+import { CancelamentoAgendamentoAgent } from "./cancelamentoAgendamentoAgent";
 import agentConfig from "./prompts/systemPrompt.json";
 import { NAMESPACE_AGENDAMENTOS } from "./agendamentosAgent";
 
@@ -35,11 +36,13 @@ export class OrquestradorAgent {
         const agendamentosAgent = new AgendamentosAgent(this._store)
         const validacaoCpfAgent = new ValidacaoCpfAgent()
         const validacaoNomeAgent = new ValidacaoNomeAgent()
+        const cancelamentoAgendamentoAgent = new CancelamentoAgendamentoAgent(this._store)
         pesquisaEspecialidadeAgent.configure()
         horariosDisponiveisAgent.configure()
         agendamentosAgent.configure()
         validacaoCpfAgent.configure()
         validacaoNomeAgent.configure()
+        cancelamentoAgendamentoAgent.configure()
 
         const encerrarAtendimento = tool(
             () => "Atendimento encerrado com sucesso.",
@@ -62,6 +65,7 @@ export class OrquestradorAgent {
             ...agendamentosAgent.tool()!,
             ...validacaoCpfAgent.tool()!,
             ...validacaoNomeAgent.tool()!,
+            ...cancelamentoAgendamentoAgent.tool()!,
             encerrarAtendimento,
         ]
 
@@ -140,7 +144,25 @@ export class OrquestradorAgent {
             if (toolCall.name === 'listarAgendamentos') return 'ferramentaAgendamentos'
             if (toolCall.name === 'validarCpf') return 'ferramentaValidacaoCpf'
             if (toolCall.name === 'validarNome') return 'ferramentaValidacaoNome'
+            if (toolCall.name === 'cancelarAgendamento') return 'ferramentaCancelamento'
             return 'ferramentaEspecialidade'
+        }
+
+        const routerCancelamento = (state: typeof AtendimentoState.State) => {
+            const lastMessage = state.messages.at(-1) as ToolMessage
+            try {
+                const resultado = JSON.parse(lastMessage.content as string)
+                if (!resultado.cancelado) return 'cancelamentoNaoEncontrado'
+            } catch {}
+            return 'chat'
+        }
+
+        const cancelamentoNaoEncontrado = (state: typeof AtendimentoState.State) => {
+            const toolMessage = state.messages.at(-1) as ToolMessage
+            const resultado = JSON.parse(toolMessage.content as string)
+            return {
+                messages: [new AIMessage(resultado.motivo + " Por favor, verifique os dados e tente novamente.")]
+            }
         }
 
         this.graph = this._buildGraph(
@@ -151,11 +173,14 @@ export class OrquestradorAgent {
             solicitarNomeValido,
             routerValidacaoCpf,
             solicitarCpfValido,
+            routerCancelamento,
+            cancelamentoNaoEncontrado,
             new ToolNode(pesquisaEspecialidadeAgent.tool()!),
             new ToolNode(horariosDisponiveisAgent.tool()!),
             new ToolNode(agendamentosAgent.tool()!),
             new ToolNode(validacaoCpfAgent.tool()!),
             new ToolNode(validacaoNomeAgent.tool()!),
+            new ToolNode(cancelamentoAgendamentoAgent.tool()!),
             this._checkpointer,
             this._store,
         )
@@ -169,11 +194,14 @@ export class OrquestradorAgent {
         solicitarNomeValido: (state: typeof AtendimentoState.State) => object,
         routerValidacaoCpf: (state: typeof AtendimentoState.State) => string,
         solicitarCpfValido: (state: typeof AtendimentoState.State) => object,
+        routerCancelamento: (state: typeof AtendimentoState.State) => string,
+        cancelamentoNaoEncontrado: (state: typeof AtendimentoState.State) => object,
         ferramentaEspecialidade: ToolNode,
         ferramentaHorarios: ToolNode,
         ferramentaAgendamentos: ToolNode,
         ferramentaValidacaoCpf: ToolNode,
         ferramentaValidacaoNome: ToolNode,
+        ferramentaCancelamento: ToolNode,
         checkpointer: BaseCheckpointSaver,
         store: BaseStore,
     ) {
@@ -186,16 +214,20 @@ export class OrquestradorAgent {
             .addNode('solicitarCpfValido', solicitarCpfValido)
             .addNode('ferramentaValidacaoNome', ferramentaValidacaoNome)
             .addNode('solicitarNomeValido', solicitarNomeValido)
+            .addNode('ferramentaCancelamento', ferramentaCancelamento)
+            .addNode('cancelamentoNaoEncontrado', cancelamentoNaoEncontrado)
             .addNode('encerrar', encerrar)
             .addEdge(START, 'chat')
             .addConditionalEdges('chat', router)
             .addConditionalEdges('ferramentaValidacaoCpf', routerValidacaoCpf)
             .addConditionalEdges('ferramentaValidacaoNome', routerValidacaoNome)
+            .addConditionalEdges('ferramentaCancelamento', routerCancelamento)
             .addEdge('ferramentaEspecialidade', 'chat')
             .addEdge('ferramentaHorarios', 'chat')
             .addEdge('ferramentaAgendamentos', 'chat')
             .addEdge('solicitarCpfValido', END)
             .addEdge('solicitarNomeValido', END)
+            .addEdge('cancelamentoNaoEncontrado', END)
             .addEdge('encerrar', END)
             .compile({ checkpointer, store })
     }
