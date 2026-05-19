@@ -11,7 +11,7 @@
     "db:down": "docker compose down"
   },
   "keywords": [],
-  "author": "",
+  "author": "JeisonSilva",
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
